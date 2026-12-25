@@ -3,6 +3,7 @@
 *.d
 *.out
 /app
+/test_net
 
 # editor
 .vscode/
