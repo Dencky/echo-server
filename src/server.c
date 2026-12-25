@@ -1,0 +1,66 @@
+#include "server.h"
+
+
+static int server_add_listeners ( server_t* s, const server_config_t* config )
+{
+    s->socket_fd = net_listen ( config->host, config->port ); // TODO: rewrite to support multiple listeners
+    if ( s->socket_fd < 0 ) return -1;
+
+    return 0;
+}
+
+
+int server_init ( server_t* s, const server_config_t* config )
+{
+    memset ( s, 0, sizeof ( server_t ) );
+    s->socket_fd = -1;
+    s->epoll_fd = -1;
+
+    if ( server_add_listeners ( s, config ) != 0 ) goto fail;
+
+    s->epoll_fd = epoll_create1 ( EPOLL_CLOEXEC );
+    if ( s->epoll_fd < 0 ) { perror ( "epoll_create1" ); goto fail; }
+
+    struct epoll_event ev;
+    memset ( &ev, 0, sizeof ( ev ) );
+
+    ev.events = EPOLLIN;
+    ev.data.fd = s->socket_fd;
+
+    if ( epoll_ctl ( s->epoll_fd, EPOLL_CTL_ADD, s->socket_fd, &ev ) < 0 )
+    {
+        perror ( "epoll_ctl" );
+        goto fail;
+    }
+
+    s->running = 1;
+    return 0;
+
+fail:
+    {
+    server_destroy ( s );
+    return -1;
+    }
+}
+
+int server_loop ( void );
+
+void server_destroy ( server_t* s )
+{
+    if ( s->connections )
+    {
+        for ( int i = 0; i < s->max_connections; i++ )
+        {
+            if ( s->connections[i] )
+                continue; // TODO: implement conn_destroy
+                // conn_destroy ( s->connections[i] );
+        }
+        free ( s->connections );
+        s->connections = NULL;
+    }
+
+    if ( s->socket_fd >= 0 ) close ( s->socket_fd );
+    if ( s->epoll_fd >= 0 ) close ( s->epoll_fd );
+    s->socket_fd = -1;
+    s->epoll_fd = -1;
+}
