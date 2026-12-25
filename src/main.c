@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <signal.h>
 #include "server.h"
 
 
@@ -53,9 +54,21 @@ static int parse_arguments ( int argc, char* argv[], server_config_t* config )
 }
 
 
+static server_t *global_s = NULL;
+
+
+static void handle_signal ( int signum )
+{
+    ( void ) signum;
+    if ( global_s != NULL )
+        global_s->running = 0;
+}
+
+
 int main ( int argc, char* argv[] )
 {
     server_t s;
+    global_s = &s;
     server_config_t config = { NULL, "8080" };
 
     if ( parse_arguments( argc, argv, &config ) != 0 )
@@ -70,9 +83,16 @@ int main ( int argc, char* argv[] )
         return EXIT_FAILURE;
     }
 
-    printf ( "DONE\n" );
+    struct sigaction sa;
+    memset ( &sa, 0, sizeof ( sa ) );
+    sa.sa_handler = handle_signal;
+    sigemptyset ( &sa.sa_mask );
+    sigaction ( SIGINT, &sa, NULL );
+    sigaction ( SIGTERM, &sa, NULL );
+
+    int ret = server_loop ( &s );
 
     server_destroy ( &s );
 
-    return EXIT_SUCCESS;
+    return ret == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -43,7 +43,45 @@ fail:
     }
 }
 
-int server_loop ( void );
+
+int server_loop ( server_t* s )
+{
+    struct epoll_event evs[ 64 ];
+    while ( s->running )
+    {
+        int n = epoll_wait ( s->epoll_fd, evs, 64, -1 );
+        if ( n < 0 )
+        {
+            if ( errno == EINTR ) continue;
+            perror ( "epoll_wait" );
+            return -1;
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            if ( evs[ i ].data.fd == s->socket_fd )
+            {
+                for (;;)
+                {
+                    int cfd = accept4 ( s->socket_fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC );
+
+                    if ( cfd < 0 )
+                    {
+                        if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                        if (errno == EINTR || errno == ECONNABORTED) continue;
+                        perror("accept4");
+                        break;
+                    }
+                    printf ("accepted fd=%d\n", cfd);
+                    close ( cfd );
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+
 
 void server_destroy ( server_t* s )
 {

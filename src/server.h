@@ -32,7 +32,7 @@ typedef struct
 
 
 int server_init ( server_t* s, const server_config_t* config );
-int server_loop ( void );
+int server_loop ( server_t* s );
 void server_destroy ( server_t* s );
 
 #endif // SERVER_H
