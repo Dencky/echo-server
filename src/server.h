@@ -9,12 +9,13 @@
 #include <signal.h>
 #include <sys/epoll.h>
 #include "net.h"
+#include "conn.h"
 
 
 typedef struct conn conn_t;
 
 
-typedef struct
+typedef struct server
 {
     int socket_fd; // TODO: change to a list of listeners~
     int epoll_fd;

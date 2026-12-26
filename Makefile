@@ -3,7 +3,7 @@ CFLAGS = -std=c11 -D_GNU_SOURCE -Wall -Wextra -pedantic -g -MMD -MP -fsanitize=a
 
 DIR = ./src/
 
-app: main.o server.o net.o
+app: main.o server.o net.o conn.o
 	$(CC) $(CFLAGS) -o $@ $^
 
 %.o: $(DIR)%.c
